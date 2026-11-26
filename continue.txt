@@ -1,0 +1,14 @@
+The full-stack DriveWise AI app is built and running end-to-end at d:\DSU\Marquee Training\NVIDIA\DriveWise AI. Both servers are live right now: backend on :8000, frontend on :3000.
+
+What's built and verified:
+
+Data layer: 5 driver archetypes → 40 drivers × 30 trips, plus a per-trip event simulator (turn-adjacent braking/acceleration tagging, jerky-driving detection) — all verified standalone.
+ML layer: gpu_utils.py is the sole RAPIDS/pandas boundary (confirmed falling back cleanly to CPU on this no-GPU machine); XGBoost-trained ml_predicted_risk, arithmetic weighted_score, SHAP explanations, and counterfactual search — all producing sane, verified numbers.
+Recommendation engine: tiered rules (reinforcement/targeted-tips/structured-plan) confirmed against real low/mid/high-score drivers via the live API.
+LLM coach: grounded-only system prompt, verified against the deterministic template fallback (no ANTHROPIC_API_KEY in this environment) — never fabricates values.
+API: all 8 endpoints tested via curl, including 404s and the weights-change-score-but-not-ml-risk behavior.
+Frontend: full dashboard with the custom animated SVG gauge, debounced control sliders, SHAP bar chart, event timeline/summary, trend chart, and coaching panel — builds cleanly, CORS confirmed, SSR renders without errors.
+Docker: Dockerfiles + compose file written (Docker itself isn't installed in this sandbox, so not build-tested — flagged in the README).
+One judgment call worth knowing about: the spec's recommendation tiers ("80-100 = reinforcement") only make sense if weighted_score is a safety score (higher = better), while ml_predicted_risk/SHAP need higher = riskier. I implemented both scores with their own directional convention and documented it clearly in code and the README rather than picking one arbitrarily.
+
+Honest caveat: no browser automation tool was available, so I couldn't click through the UI myself — verification was via SSR output, build success, and confirming every API contract the frontend calls against curl-tested responses.
